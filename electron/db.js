@@ -66,8 +66,15 @@ export async function openDb({ filePath, inMemory = false } = {}) {
     stmt.free();
     return out;
   };
-  const run = (sql, params = []) => { sqldb.run(sql, params); persist(); };
-  const lastId = () => rows('SELECT last_insert_rowid() AS id')[0].id;
+  // sql.js 的 export()（persist 內）會關閉重開連線、重置 last_insert_rowid，
+  // 故必須在 persist 之前取得 rowid
+  let _lastId = 0;
+  const run = (sql, params = []) => {
+    sqldb.run(sql, params);
+    _lastId = rows('SELECT last_insert_rowid() AS id')[0].id;
+    persist();
+  };
+  const lastId = () => _lastId;
 
   // 種子：fonts 空 → 塞預設字體
   if (rows('SELECT COUNT(*) AS c FROM fonts')[0].c === 0) {

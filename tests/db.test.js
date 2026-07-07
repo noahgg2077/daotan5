@@ -1,4 +1,7 @@
 import { describe, it, expect, beforeEach } from 'vitest';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
 import { openDb } from '../electron/db.js';
 
 let db;
@@ -40,6 +43,17 @@ describe('fonts 種子與 printers 校正', () => {
     expect(fonts).toHaveLength(1);
     expect(fonts[0].name).toBe('預設字體');
     expect(db.fonts.get(fonts[0].id).file.length).toBeGreaterThan(1_000_000);
+  });
+  it('檔案模式：create 回傳正確 id（sql.js export 會重開連線，不可在 persist 後才取 last_insert_rowid）', async () => {
+    const file = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'daotan5-')), 'test.db');
+    const fdb = await openDb({ filePath: file });
+    const fam = fdb.families.create({ name: '王宅' });
+    expect(fam.id).toBe(1);
+    const p = fdb.persons.create({ name: '王大戶', lunar_year: 60, lunar_month: 1, lunar_day: 1, family_id: fam.id, family_order: 1 });
+    expect(p).not.toBeNull();
+    expect(p.family_id).toBe(1);
+    expect(fdb.families.list()[0].members.map(m => m.name)).toEqual(['王大戶']);
+    fs.rmSync(path.dirname(file), { recursive: true, force: true });
   });
   it('printers upsert 以 (名稱,紙張) 為鍵', () => {
     db.printers.upsert({ printer_name: 'HP-A3', paper_size: 'A3', offset_x: -1.5, offset_y: 1 });
