@@ -2,6 +2,7 @@ import { useState, useEffect, useCallback } from 'react';
 import { renderPdf, renderOverflows } from '../core/render.js';
 import { renderPdfToCanvas } from '../core/preview.js';
 import { buildRecord } from '../core/fieldmap.js';
+import CalibrationPanel, { paperSizeName } from '../components/CalibrationPanel.jsx';
 
 export default function PrintPage() {
   const [templates, setTemplates] = useState([]);
@@ -95,6 +96,29 @@ export default function PrintPage() {
     if (path) alert(`已匯出：${path}\n提醒：自行列印時務必選「實際大小/100%」，勿讓閱讀器自動縮放。`);
   };
 
+  const [printerName, setPrinterName] = useState('');
+  const [printerList, setPrinterList] = useState([]);
+  useEffect(() => { window.api.print.list().then((l) => { setPrinterList(l); if (l[0]) setPrinterName(l[0].name); }); }, []);
+
+  const directPrint = async (onlyFirstPage) => {
+    if (!printerName) return alert('請先選印表機');
+    const sizeName = paperSizeName(tmpl.paper_w, tmpl.paper_h);
+    if (!sizeName) return alert('自訂紙張尺寸僅支援匯出 PDF');
+    const calib = await window.api.printers.get(printerName, sizeName);
+    if (!calib && !confirm('此印表機尚未校正，仍要列印嗎？（建議先做下方校正）')) return;
+    const offset = calib ? { dx: calib.offset_x, dy: calib.offset_y } : { dx: 0, dy: 0 };
+    let bytes = await makePdf(offset);
+    if (!bytes) return;
+    if (onlyFirstPage && job.records.length > 1) {
+      const fontBytesById = await getFonts();
+      bytes = await renderPdf({ paperW: tmpl.paper_w, paperH: tmpl.paper_h, fields: tmpl.fields, records: [job.records[0]], fontBytesById, offset });
+    }
+    await window.api.print.send(bytes.buffer, { printerName, paperSizeName: sizeName });
+    alert(onlyFirstPage
+      ? '已送出白紙試印 1 張。請將白紙疊在疏文紙上對光檢查對位，正確後再正式列印。'
+      : `已送出 ${job.records.length} 頁至「${printerName}」。`);
+  };
+
   const targets = tmpl?.kind === 'family' ? families : persons;
   const toggle = (id) => setPicked((s) => { const n = new Set(s); n.has(id) ? n.delete(id) : n.add(id); return n; });
 
@@ -131,8 +155,15 @@ export default function PrintPage() {
             </table>
             <p>
               <button className="primary" onClick={exportPdf} disabled={!job?.records.length}>匯出 PDF（{job?.records.length ?? 0} 頁）</button>
-              {/* Task 11 在此加：試印白紙一張 / 直接列印 */}
             </p>
+            <p>印表機：
+              <select value={printerName} onChange={(e) => setPrinterName(e.target.value)}>
+                {printerList.map((p) => <option key={p.name} value={p.name}>{p.name}</option>)}
+              </select>{' '}
+              <button onClick={() => directPrint(true)} disabled={!job?.records.length}>試印白紙一張</button>{' '}
+              <button className="primary" onClick={() => directPrint(false)} disabled={!job?.records.length}>直接列印（{job?.records.length ?? 0} 頁）</button>
+            </p>
+            <CalibrationPanel paperW={tmpl.paper_w} paperH={tmpl.paper_h} />
           </div>
           <div>
             <h4>預覽（真實輸出，第 1 頁）</h4>

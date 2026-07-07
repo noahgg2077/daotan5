@@ -9,6 +9,10 @@ contextBridge.exposeInMainWorld('api', {
   templates: repo('templates', ['list', 'get', 'create', 'update', 'remove']),
   fonts:     repo('fonts',     ['list', 'get', 'create', 'remove']),
   printers:  repo('printers',  ['list', 'get', 'upsert']),
+  print: {
+    list: () => ipcRenderer.invoke('print:list'),
+    send: (bytes, opts) => ipcRenderer.invoke('print:send', bytes, opts),
+  },
   backupTo:  () => ipcRenderer.invoke('app:backupTo'),
   exportPdf: (bytes, name) => ipcRenderer.invoke('app:exportPdf', bytes, name),
 });
