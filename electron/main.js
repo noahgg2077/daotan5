@@ -15,7 +15,12 @@ function createWindow() {
   const win = new BrowserWindow({
     width: 1400, height: 900,
     // ESM preload (.mjs) 需 sandbox:false（Electron 對 sandboxed renderer 只支援 CJS preload）
-    webPreferences: { preload: path.join(__dirname, '../preload/preload.mjs'), sandbox: false },
+    // backgroundThrottling:false：視窗背景化時預覽渲染不得停擺
+    webPreferences: {
+      preload: path.join(__dirname, '../preload/preload.mjs'),
+      sandbox: false,
+      backgroundThrottling: false,
+    },
   });
   if (process.env.ELECTRON_RENDERER_URL) win.loadURL(process.env.ELECTRON_RENDERER_URL);
   else win.loadFile(path.join(__dirname, '../renderer/index.html'));
