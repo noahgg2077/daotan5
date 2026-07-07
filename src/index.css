@@ -1,0 +1,15 @@
+* { box-sizing: border-box; }
+body { margin: 0; font-family: "Microsoft JhengHei", sans-serif; background: #faf7f0; color: #333; }
+nav { display: flex; gap: 1rem; padding: .6rem 1rem; background: #7a1f1f; }
+nav a { color: #fff; text-decoration: none; padding: .3rem .8rem; border-radius: 4px; }
+nav a.active { background: rgba(255,255,255,.25); }
+main { padding: 1rem; }
+button { cursor: pointer; padding: .35rem .8rem; border: 1px solid #b58f4a; background: #fff; border-radius: 4px; }
+button.primary { background: #7a1f1f; color: #fff; border-color: #7a1f1f; }
+table { border-collapse: collapse; width: 100%; background: #fff; }
+th, td { border: 1px solid #ddd; padding: .4rem .6rem; text-align: left; }
+.error-row { background: #ffe8e8; }
+.tag-red { color: #c0392b; font-weight: bold; }
+input, select { padding: .3rem; border: 1px solid #ccc; border-radius: 4px; }
+.modal-mask { position: fixed; inset: 0; background: rgba(0,0,0,.4); display: flex; align-items: center; justify-content: center; }
+.modal { background: #fff; padding: 1.2rem; border-radius: 8px; min-width: 420px; max-height: 90vh; overflow: auto; }
