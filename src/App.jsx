@@ -1,12 +1,14 @@
 import { useState, useEffect } from 'react';
 import RosterPage from './pages/RosterPage.jsx';
 import TemplatesPage from './pages/TemplatesPage.jsx';
+import PrintPage from './pages/PrintPage.jsx';
 
 const PAGES = {
   '#/': ['名冊', RosterPage],
   '#/templates': ['疏文模板', TemplatesPage],
+  '#/print': ['套印', PrintPage],
 };
-// Task 10 加 '#/print'，Task 12 加 '#/settings'
+// Task 12 加 '#/settings'
 
 export default function App() {
   const [hash, setHash] = useState(location.hash || '#/');
