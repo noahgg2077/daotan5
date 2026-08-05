@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback } from 'react';
 import PersonForm from '../components/PersonForm.jsx';
 import { zodiacOf, stemBranchOf, nominalAge, hourLabel } from '../core/calendar.js';
+import { uiPrompt, uiConfirm } from '../core/dialog.js';
 
 export default function RosterPage() {
   const [persons, setPersons] = useState([]);
@@ -20,14 +21,14 @@ export default function RosterPage() {
     setEditing(null); load();
   };
   const removePerson = async (p) => {
-    if (confirm(`刪除「${p.name}」？`)) { await window.api.persons.remove(p.id); load(); }
+    if (await uiConfirm(`刪除「${p.name}」？`)) { await window.api.persons.remove(p.id); load(); }
   };
   const addFamily = async () => {
-    const name = prompt('家庭名稱（如：王宅）');
+    const name = await uiPrompt('家庭名稱（如：王宅）');
     if (name) { await window.api.families.create({ name }); load(); }
   };
   const removeFamily = async (f) => {
-    if (confirm(`刪除家庭「${f.name}」？成員將變為無家庭`)) { await window.api.families.remove(f.id); load(); }
+    if (await uiConfirm(`刪除家庭「${f.name}」？成員將變為無家庭`)) { await window.api.families.remove(f.id); load(); }
   };
 
   const famName = (id) => families.find((f) => f.id === id)?.name ?? '';

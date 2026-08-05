@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { uiPrompt, uiConfirm } from '../core/dialog.js';
 
 export default function SettingsPage() {
   const [fonts, setFonts] = useState([]);
@@ -7,13 +8,13 @@ export default function SettingsPage() {
 
   const upload = async (e) => {
     const file = e.target.files[0]; if (!file) return;
-    const name = prompt('字體顯示名稱', file.name.replace(/\.(ttf|otf)$/i, ''));
+    const name = await uiPrompt('字體顯示名稱', file.name.replace(/\.(ttf|otf)$/i, ''));
     if (!name) return;
     await window.api.fonts.create({ name, file: new Uint8Array(await file.arrayBuffer()) });
     load();
   };
   const remove = async (f) => {
-    if (confirm(`刪除字體「${f.name}」？使用中的模板欄位將被擋印直到改選其他字體。`)) {
+    if (await uiConfirm(`刪除字體「${f.name}」？使用中的模板欄位將被擋印直到改選其他字體。`)) {
       await window.api.fonts.remove(f.id); load();
     }
   };

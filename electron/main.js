@@ -42,7 +42,8 @@ app.whenReady().then(async () => {
   registerRepo('printers',  ['list', 'get', 'upsert']);
 
   ipcMain.handle('app:backupTo', async () => {
-    const { filePath } = await dialog.showSaveDialog({ defaultPath: 'daotan5-backup.db' });
+    // 預設落點=桌面，使用者一眼看到檔案存哪
+    const { filePath } = await dialog.showSaveDialog({ defaultPath: path.join(app.getPath('desktop'), 'daotan5-backup.db') });
     if (filePath) db.backupTo(filePath);
     return filePath ?? null;
   });
@@ -64,7 +65,11 @@ app.whenReady().then(async () => {
   });
 
   ipcMain.handle('app:exportPdf', async (_e, bytes, suggestedName) => {
-    const { filePath } = await dialog.showSaveDialog({ defaultPath: suggestedName, filters: [{ name: 'PDF', extensions: ['pdf'] }] });
+    // 預設落點=桌面，使用者一眼看到檔案存哪
+    const { filePath } = await dialog.showSaveDialog({
+      defaultPath: path.join(app.getPath('desktop'), suggestedName),
+      filters: [{ name: 'PDF', extensions: ['pdf'] }],
+    });
     if (filePath) fs.writeFileSync(filePath, Buffer.from(bytes));
     return filePath ?? null;
   });
