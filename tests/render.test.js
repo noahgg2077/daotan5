@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import fs from 'node:fs';
-import { PDFDocument } from 'pdf-lib';
+import { PDFDocument, PDFName } from 'pdf-lib';
 import { renderPdf, renderCalibrationPdf, renderOverflows } from '../src/core/render.js';
 import { mmToPt } from '../src/core/units.js';
 
@@ -49,5 +49,27 @@ describe('唯一渲染管線', () => {
     const tight = [{ ...fields[1], h: 10 }]; // 高10mm塞不下長住址
     const r = renderOverflows({ fields: tight, record: records[0] });
     expect(r.find(o => o.key === 'address').overflowed).toBe(true);
+  });
+
+  it('整頁列印：background 合成進輸出（白紙用），且不影響套印模式', async () => {
+    const bg = new Uint8Array(fs.readFileSync('resources/shuwen-template.pdf'));
+    const plain = await renderPdf({ ...A3, fields, records, fontBytesById: { 1: fontBytes } });
+    const withBg = await renderPdf({ ...A3, fields, records, fontBytesById: { 1: fontBytes }, background: { bytes: bg, scale: 1, dx: 0, dy: 0 } });
+    // 含底圖版位元組更大且與純淨版不同（底圖被嵌入）
+    expect(withBg.length).toBeGreaterThan(plain.length);
+    expect(Buffer.from(withBg).equals(Buffer.from(plain))).toBe(false);
+    // 頁數與尺寸不變
+    const doc = await PDFDocument.load(withBg);
+    expect(doc.getPageCount()).toBe(2);
+    // 每頁資源含 XObject（嵌入的底圖 Form）
+    const page = doc.getPage(0);
+    const xobj = page.node.Resources().lookup(PDFName.of('XObject'));
+    expect(xobj).toBeTruthy();
+  });
+
+  it('background 為空時行為與純套印相同（確定性不破）', async () => {
+    const a = await renderPdf({ ...A3, fields, records, fontBytesById: { 1: fontBytes }, background: null });
+    const b = await renderPdf({ ...A3, fields, records, fontBytesById: { 1: fontBytes } });
+    expect(Buffer.from(a).equals(Buffer.from(b))).toBe(true);
   });
 });

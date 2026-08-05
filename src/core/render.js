@@ -26,7 +26,17 @@ function drawPlacements(page, placements, font, paperH, offset) {
   }
 }
 
-export async function renderPdf({ paperW, paperH, fields, records, fontBytesById, offset = { dx: 0, dy: 0 } }) {
+// 整頁列印用：把底圖 PDF 第1頁畫到頁面底層，位置/縮放完全比照編輯器參考層
+// （寬=paperW*scale mm、依底圖原始比例定高、原點左上偏移(dx,dy)mm），並跟著 offset 一起位移
+function drawBackground(page, bgEmbed, paperW, paperH, bg, offset) {
+  const wPt = mmToPt(paperW * (bg.scale ?? 1));
+  const hPt = wPt * (bgEmbed.height / bgEmbed.width);
+  const xPt = mmToPt((bg.dx ?? 0) + offset.dx);
+  const yTopPt = mmToPt(paperH) - mmToPt((bg.dy ?? 0) + offset.dy);
+  page.drawPage(bgEmbed, { x: xPt, y: yTopPt - hPt, width: wPt, height: hPt });
+}
+
+export async function renderPdf({ paperW, paperH, fields, records, fontBytesById, offset = { dx: 0, dy: 0 }, background = null }) {
   const doc = await PDFDocument.create();
   doc.registerFontkit(fontkit);
   setDeterministicMeta(doc);
@@ -36,8 +46,15 @@ export async function renderPdf({ paperW, paperH, fields, records, fontBytesById
     embedded[id] = await doc.embedFont(bytes);
   }
 
+  // 整頁列印模式：嵌入底圖 PDF 第1頁（白紙用；套印預印紙時 background=null 不含底圖）
+  let bgEmbed = null;
+  if (background && background.bytes) {
+    [bgEmbed] = await doc.embedPdf(background.bytes, [0]);
+  }
+
   for (const record of records) {
     const page = doc.addPage([mmToPt(paperW), mmToPt(paperH)]);
+    if (bgEmbed) drawBackground(page, bgEmbed, paperW, paperH, background, offset);
     for (const f of fields) {
       const font = embedded[f.fontId];
       if (!font) throw new Error(`欄位「${f.key}」的字體(id=${f.fontId})未載入`);
