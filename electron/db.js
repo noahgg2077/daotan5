@@ -4,13 +4,29 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const RESOURCES = path.resolve(__dirname, '..', '..', 'resources'); // out/main → 專案根/resources
-const FONT_SEED = () => {
-  const p = fs.existsSync(path.join(RESOURCES, 'fonts.ttf'))
-    ? path.join(RESOURCES, 'fonts.ttf')
-    : path.resolve('resources/fonts.ttf'); // vitest 由專案根執行
-  return new Uint8Array(fs.readFileSync(p));
-};
+
+// 依序尋找存在的路徑，支援三種執行情境：
+//   打包後 → process.resourcesPath（electron-builder extraResources 落點）
+//   dev    → out/main 的上兩層專案根/resources
+//   vitest → 由專案根執行的 cwd
+const firstExisting = (...candidates) => candidates.find((p) => p && fs.existsSync(p));
+
+const RES_DIRS = [
+  process.resourcesPath && path.join(process.resourcesPath, 'resources'),
+  path.resolve(__dirname, '..', '..', 'resources'),
+  path.resolve('resources'),
+].filter(Boolean);
+
+const findResource = (name) => firstExisting(...RES_DIRS.map((d) => path.join(d, name)));
+
+const FONT_SEED = () => new Uint8Array(fs.readFileSync(findResource('fonts.ttf')));
+
+// sql.js 的 wasm：打包後由 extraResources 放到 resourcesPath/resources，dev/測試用 node_modules
+const locateSqlWasm = (f) => firstExisting(
+  ...RES_DIRS.map((d) => path.join(d, f)),
+  path.resolve('node_modules/sql.js/dist', f),
+  path.resolve(__dirname, '..', '..', 'node_modules/sql.js/dist', f),
+) ?? path.resolve('node_modules/sql.js/dist', f);
 
 const SCHEMA = `
 CREATE TABLE IF NOT EXISTS persons (
@@ -44,9 +60,7 @@ CREATE TABLE IF NOT EXISTS printers (
 `;
 
 export async function openDb({ filePath, inMemory = false } = {}) {
-  const SQL = await initSqlJs({
-    locateFile: (f) => path.resolve('node_modules/sql.js/dist', f),
-  });
+  const SQL = await initSqlJs({ locateFile: locateSqlWasm });
   const existing = !inMemory && filePath && fs.existsSync(filePath) ? fs.readFileSync(filePath) : null;
   const sqldb = existing ? new SQL.Database(existing) : new SQL.Database();
   sqldb.run(SCHEMA);

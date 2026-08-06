@@ -2,11 +2,14 @@
   "name": "daotan5",
   "version": "0.1.0",
   "private": true,
+  "description": "玄法道壇 5.0 — 疏文套印系統：把信眾變動資料以「預覽即成品」的唯一渲染管線準確印到疏文上",
+  "author": "玄法道壇",
   "main": "out/main/main.js",
   "type": "module",
   "scripts": {
     "dev": "electron-vite dev",
     "build": "electron-vite build",
+    "dist": "electron-vite build && electron-builder --win",
     "test": "vitest run",
     "test:watch": "vitest"
   },
@@ -23,6 +26,7 @@
   "devDependencies": {
     "@vitejs/plugin-react": "^4.2.1",
     "electron": "^31.7.7",
+    "electron-builder": "^24.13.3",
     "electron-vite": "^2.3.0",
     "jsdom": "^24.1.3",
     "vite": "^5.3.0",

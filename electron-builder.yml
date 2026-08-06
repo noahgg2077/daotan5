@@ -1,0 +1,41 @@
+appId: com.daotan.shuwen5
+productName: 玄法道壇5.0
+copyright: 玄法道壇
+
+directories:
+  output: dist
+  buildResources: build
+
+# electron-vite 產物在 out/；連同執行期需要的 node_modules 一起打包
+files:
+  - out/**
+  - package.json
+
+# 字體、疏文範本、sql.js wasm 放到安裝後的 resources/ 供 electron/db.js 讀取
+# wasm 直接從 node_modules 取（版本自動對齊），不需手動複製進 repo
+extraResources:
+  - from: resources
+    to: resources
+    filter:
+      - "**/*"
+      - "!sql-wasm.wasm"
+  - from: node_modules/sql.js/dist/sql-wasm.wasm
+    to: resources/sql-wasm.wasm
+
+# 這些含原生執行檔/wasm，必須解壓出 asar 才能執行/讀取
+asarUnpack:
+  - "**/node_modules/pdf-to-printer/**"
+  - "**/node_modules/sql.js/**"
+
+win:
+  target:
+    - nsis
+  artifactName: ${productName}-Setup-${version}.${ext}
+
+nsis:
+  oneClick: false                      # 顯示安裝精靈，不是一鍵默默裝
+  perMachine: false                    # 裝在使用者目錄，免系統管理員權限
+  allowToChangeInstallationDirectory: true
+  createDesktopShortcut: true
+  createStartMenuShortcut: true
+  shortcutName: 玄法道壇5.0
